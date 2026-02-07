@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/sirupsen/logrus"
@@ -38,7 +39,11 @@ type RelayConfig struct {
 
 // NewRelayConfig create valid RelayConfig from viper configuration.
 func NewRelayConfig() (*RelayConfig, error) {
-	domain, err := url.ParseRequestURI("https://" + viper.GetString("RELAY_DOMAIN"))
+	relayDomain := viper.GetString("RELAY_DOMAIN")
+	if !strings.Contains(relayDomain, "://") {
+		relayDomain = "https://" + relayDomain
+	}
+	domain, err := url.ParseRequestURI(relayDomain)
 	if err != nil {
 		return nil, errors.New("RELAY_DOMAIN: " + err.Error())
 	}
