@@ -9,3 +9,10 @@ JOB_CONCURRENCY: 50
 
 # RELAY_ICON: https://
 # RELAY_IMAGE: https://
+
+# --- Listener Configuration ---
+# Define upstream Misskey instances to listen to
+# LISTENER:
+#   - HOST: misskey.io
+#     # TOKEN: optional-token-for-authenticated-access
+#   - HOST: another-misskey.instance.com

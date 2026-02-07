@@ -33,3 +33,15 @@ services:
       - "./config.yml:/var/lib/relay/config.yml"
     depends_on:
       - redis
+
+  listener:
+    build: .
+    image: yukimochi/activity-relay
+    working_dir: /var/lib/relay
+    restart: always
+    command: relay listener
+    volumes:
+      - "./actor.pem:/var/lib/relay/actor.pem"
+      - "./config.yml:/var/lib/relay/config.yml"
+    depends_on:
+      - redis

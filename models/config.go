@@ -15,6 +15,12 @@ import (
 	"github.com/yukimochi/machinery-v1/v1/config"
 )
 
+// ListenerSource represents a Misskey instance to listen to.
+type ListenerSource struct {
+	Host  string
+	Token string
+}
+
 // RelayConfig contains valid configuration.
 type RelayConfig struct {
 	actorKey        *rsa.PrivateKey
@@ -27,6 +33,7 @@ type RelayConfig struct {
 	serviceIconURL  *url.URL
 	serviceImageURL *url.URL
 	jobConcurrency  int
+	listenerSources []ListenerSource
 }
 
 // NewRelayConfig create valid RelayConfig from viper configuration.
@@ -71,6 +78,33 @@ func NewRelayConfig() (*RelayConfig, error) {
 
 	serverBind := viper.GetString("RELAY_BIND")
 
+	// Parse LISTENER configuration
+	var listenerSources []ListenerSource
+	listenerConfig := viper.Get("LISTENER")
+	if listenerConfig != nil {
+		if sources, ok := listenerConfig.([]interface{}); ok {
+			for _, source := range sources {
+				if sourceMap, ok := source.(map[string]interface{}); ok {
+					ls := ListenerSource{}
+					// Try both uppercase and lowercase keys (Viper normalizes keys to lowercase)
+					if host, ok := sourceMap["HOST"].(string); ok {
+						ls.Host = host
+					} else if host, ok := sourceMap["host"].(string); ok {
+						ls.Host = host
+					}
+					if token, ok := sourceMap["TOKEN"].(string); ok {
+						ls.Token = token
+					} else if token, ok := sourceMap["token"].(string); ok {
+						ls.Token = token
+					}
+					if ls.Host != "" {
+						listenerSources = append(listenerSources, ls)
+					}
+				}
+			}
+		}
+	}
+
 	return &RelayConfig{
 		actorKey:        privateKey,
 		domain:          domain,
@@ -82,6 +116,7 @@ func NewRelayConfig() (*RelayConfig, error) {
 		serviceIconURL:  iconURL,
 		serviceImageURL: imageURL,
 		jobConcurrency:  jobConcurrency,
+		listenerSources: listenerSources,
 	}, nil
 }
 
@@ -113,6 +148,16 @@ func (relayConfig *RelayConfig) ActorKey() *rsa.PrivateKey {
 // RedisClient is return redis client from RelayConfig.
 func (relayConfig *RelayConfig) RedisClient() *redis.Client {
 	return relayConfig.redisClient
+}
+
+// RedisURL is return redis URL from RelayConfig.
+func (relayConfig *RelayConfig) RedisURL() string {
+	return relayConfig.redisURL
+}
+
+// ListenerSources returns the configured Misskey sources for the listener.
+func (relayConfig *RelayConfig) ListenerSources() []ListenerSource {
+	return relayConfig.listenerSources
 }
 
 // DumpWelcomeMessage provide build and config information string.

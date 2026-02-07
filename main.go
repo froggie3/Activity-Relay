@@ -55,6 +55,7 @@ import (
 	"github.com/yukimochi/Activity-Relay/api"
 	"github.com/yukimochi/Activity-Relay/control"
 	"github.com/yukimochi/Activity-Relay/deliver"
+	"github.com/yukimochi/Activity-Relay/listener"
 	"github.com/yukimochi/Activity-Relay/models"
 )
 
@@ -115,12 +116,28 @@ func buildCommand() *cobra.Command {
 	}
 	control.BuildCommand(command)
 
+	var listener_cmd = &cobra.Command{
+		Use:   "listener",
+		Short: "Activity-Relay Misskey Listener",
+		Long:  "Activity-Relay Misskey Listener connects to Misskey instances and relays public posts",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			initConfig(cmd)
+			fmt.Println(GlobalConfig.DumpWelcomeMessage("Listener", version))
+			err := listener.Entrypoint(GlobalConfig, version)
+			if err != nil {
+				logrus.Fatal(err.Error())
+			}
+			return nil
+		},
+	}
+
 	var app = &cobra.Command{
 		Short: "YUKIMOCHI Activity-Relay",
 		Long:  "YUKIMOCHI Activity-Relay - ActivityPub Relay Server",
 	}
 	app.AddCommand(server)
 	app.AddCommand(worker)
+	app.AddCommand(listener_cmd)
 	app.AddCommand(command)
 
 	return app
